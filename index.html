@@ -51,9 +51,9 @@
   section { padding-bottom: clamp(64px, 12vh, 130px); }
   h2 { font: 600 clamp(32px, 4.6vw, 56px)/1.05 var(--rotulo); margin-bottom: 24px; }
 
-  #lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 40px 28px; }
+  #lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 40px 28px; }
   .plugin { display: flex; flex-direction: column; gap: 10px; }
-  .plugin .foto { aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--tinta); color: var(--fondo); display: grid; place-items: center; text-align: center; font: 600 34px/1.1 var(--rotulo); }
+  .plugin .foto { aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--tinta); color: var(--fondo); display: grid; grid-template: 100% / 100%; place-items: center; text-align: center; font: 600 34px/1.1 var(--rotulo); }
   .plugin .foto img { height: 100%; object-fit: contain; }
   .plugin h3 { font: 600 26px/1.15 var(--rotulo); margin-top: 6px; }
   .plugin .ficha { color: var(--suave); font-size: 16px; }
@@ -137,23 +137,30 @@ const PLUGINS = [
   {
     nombre: 'Estazion',
     descripcion: 'Un efecto por cada estación del año. La rueda pasa de una a otra y las mezcla, a mano o sola.',
-    ficha: 'Efecto, VST3, Windows. En desarrollo',
+    ficha: 'Efecto, VST3, Windows. Versión beta',
     imagen: 'portafolio-img/estazion.webp',
     fondo: '#0a0a0c',
   },
   {
     nombre: 'Allienx',
     descripcion: 'Crea sonidos alienígenas. Cargas tus propios audios, los tocas como un instrumento y los mutas para encontrar sonidos nuevos.',
-    ficha: 'Sintetizador, VST3, Windows. En desarrollo',
+    ficha: 'Sintetizador, VST3, Windows. Versión beta',
     imagen: 'portafolio-img/allienx.png',
     fondo: '#b9ff00',
   },
   {
     nombre: 'MasterChad',
     descripcion: 'Escucha tu canción, propone un master y te deja ajustarlo a mano. También puede acercarla a una canción de referencia.',
-    ficha: 'Masterización, VST3, Windows. En desarrollo',
+    ficha: 'Masterización, VST3, Windows. Versión beta',
     imagen: 'portafolio-img/masterchad.png',
     fondo: '#0000ff',
+  },
+  {
+    nombre: 'Drum Cool',
+    descripcion: 'Arrastras un loop de batería, separa sus golpes en 16 pads y reproduce su patrón. Luego llevas los golpes o el MIDI a tu DAW.',
+    ficha: 'Sampler de batería, VST3, Windows. Versión beta',
+    imagen: 'portafolio-img/drum-cool.png',
+    fondo: '#121214',
   },
 ];
 
