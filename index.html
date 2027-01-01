@@ -134,7 +134,28 @@
   },
 */
 const PLUGINS = [
-
+  {
+    nombre: 'Estazion',
+    descripcion: 'Un efecto por cada estación del año. La rueda pasa de una a otra y las mezcla, a mano o sola.',
+    ficha: 'Efecto, VST3, Windows. En desarrollo',
+    imagen: 'portafolio-img/estazion.svg',
+    fondo: '#0a0a0c',
+    alt: 'Ilustración de Estazion: una rueda con las cuatro estaciones',
+  },
+  {
+    nombre: 'Allienx',
+    descripcion: 'Crea sonidos alienígenas. Cargas tus propios audios, los tocas como un instrumento y los mutas para encontrar sonidos nuevos.',
+    ficha: 'Sintetizador, VST3, Windows. En desarrollo',
+    imagen: 'portafolio-img/allienx.png',
+    fondo: '#b9ff00',
+  },
+  {
+    nombre: 'MasterChad',
+    descripcion: 'Escucha tu canción, propone un master y te deja ajustarlo a mano. También puede acercarla a una canción de referencia.',
+    ficha: 'Masterización, VST3, Windows. En desarrollo',
+    imagen: 'portafolio-img/masterchad.png',
+    fondo: '#0000ff',
+  },
 ];
 
 /* ============ TU MÚSICA ============
@@ -192,8 +213,9 @@ function mostrarPlugins(plugins) {
   document.getElementById('lista').replaceChildren(...plugins.map(p => {
     const el = crear('article', {}, 'plugin');
     const foto = crear('div', {}, 'foto');
+    if (p.fondo) foto.style.background = p.fondo;
     // Sin imagen, el cuadro muestra el nombre
-    foto.append(p.imagen ? crear('img', { src: p.imagen, alt: `Interfaz de ${p.nombre}`, loading: 'lazy' }) : p.nombre);
+    foto.append(p.imagen ? crear('img', { src: p.imagen, alt: p.alt || `Interfaz de ${p.nombre}`, loading: 'lazy' }) : p.nombre);
     el.append(foto, crear('h3', { textContent: p.nombre }));
     if (p.descripcion) el.append(crear('p', { textContent: p.descripcion }));
     if (p.ficha) el.append(crear('p', { textContent: p.ficha }, 'ficha'));
