@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pianito</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23f6f3ea'/%3E%3Cpath d='M7 0h4v14H7zM14 0h4v14h-4z' fill='%230f1f1d'/%3E%3C/svg%3E">
+<style>
+  /* Fieltro verde de fondo, marfil para lo que se pulsa, amarillo solo para "la siguiente nota" */
+  :root {
+    color-scheme: dark;
+    --fondo: #0f1f1d; --hondo: #0a1614; --panel: #17302c; --panel2: #1f3d38; --linea: #2f534d;
+    --texto: #f1f5f0; --suave: #a9c0ba;
+    --marfil: #f6f3ea; --ebano: #15211f;
+    --ahora: #ffd166; --bien: #5fbf7f; --mal: #e5405b; --libre: #ff8f73; --pedal: #6fd0bd;
+    --rotulo: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif;
+    --tecla: 24px;
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--linea) transparent; }
+  body {
+    margin: 0; height: 100dvh; min-height: 460px; display: flex; flex-direction: column; overflow-x: hidden;
+    background: var(--fondo); color: var(--texto);
+    font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--pedal); outline-offset: 2px; }
+
+  /* Botones y controles */
+  button, select, input[type=number] { font: inherit; color: var(--texto); }
+  button { cursor: pointer; border: 1px solid var(--linea); background: transparent; border-radius: 8px; padding: 9px 16px; transition: background .12s; }
+  button:hover { background: var(--panel2); }
+  button svg { width: 18px; height: 18px; fill: currentColor; vertical-align: -3px; margin-right: 8px; }
+  .principal { background: var(--marfil); border-color: var(--marfil); color: var(--ebano); font-weight: 600; box-shadow: 0 3px 0 #b9b4a3; }
+  .principal:hover { background: #fff; }
+  .principal:active { transform: translateY(2px); box-shadow: 0 1px 0 #b9b4a3; }
+  .texto { border-color: transparent; color: var(--suave); text-decoration: underline; text-underline-offset: 4px; padding-inline: 8px; }
+  .texto:hover { color: var(--texto); }
+  .opciones { display: inline-flex; border: 0; margin: 0; padding: 3px; background: var(--hondo); border-radius: 10px; min-width: 0; }
+  .opciones label, .opciones button { position: relative; border: 0; border-radius: 7px; padding: 6px 14px; color: var(--suave); cursor: pointer; white-space: nowrap; }
+  .opciones label:hover, .opciones button:hover { color: var(--texto); background: none; }
+  .opciones input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .opciones label:has(:checked), .opciones button[aria-pressed=true] { background: var(--marfil); color: var(--ebano); font-weight: 600; }
+  .opciones label:has(:focus-visible) { outline: 3px solid var(--pedal); outline-offset: 2px; }
+  .interruptor { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+  .interruptor input { appearance: none; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--hondo); border: 1px solid var(--linea); position: relative; cursor: pointer; }
+  .interruptor input::before { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--suave); transition: left .12s; }
+  .interruptor input:checked { background: var(--marfil); }
+  .interruptor input:checked::before { left: 19px; background: var(--ebano); }
+
+  /* Barra superior */
+  header { flex: none; display: flex; align-items: center; gap: 10px 20px; padding: 10px 24px; }
+  h1 { font: 600 22px/1 var(--rotulo); }
+  #volver { color: var(--suave); text-underline-offset: 4px; }
+  #volver:hover { color: var(--texto); }
+  #conectar { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  #conectar i { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--suave); }
+  #conectar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  #conectar.ok { border-color: transparent; }
+  #conectar.ok i { background: var(--bien); border-color: var(--bien); }
+  #estado { flex: none; padding: 10px 24px; background: var(--panel2); }
+  #estado.error { background: #6d2230; }
+  #ajustes { inset: 62px 24px auto auto; margin: 0; width: min(360px, calc(100vw - 48px)); padding: 20px; background: var(--panel); color: var(--texto); border: 1px solid var(--linea); border-radius: 14px; box-shadow: 0 18px 50px #0009; }
+  #ajustes h2 { font: 600 20px/1.2 var(--rotulo); }
+  #ajustes > * + * { margin-top: 16px; }
+  #ajustes p { color: var(--suave); font-size: 14px; }
+  #ajustes p b { color: var(--texto); font-weight: 600; }
+  #ajustes label:not(.interruptor) { display: grid; gap: 6px; }
+  #ajustes select { background: var(--hondo); border: 1px solid var(--linea); border-radius: 8px; padding: 9px; width: 100%; }
+  input[type=range] { accent-color: var(--marfil); width: 100%; margin: 0; }
+
+  main { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+
+  /* Libre */
+  #lectura { position: absolute; z-index: 1; top: 0; left: 0; right: 0; padding: 12px 24px; pointer-events: none; }
+  #acorde { font: 600 clamp(64px, 13vh, 132px)/1 var(--rotulo); min-height: 1em; }
+  #nombre { font-size: 24px; margin-top: 6px; }
+  #notas { color: var(--suave); font-size: 18px; min-height: 27px; }
+  #lectura.previo #acorde, #lectura.previo #nombre, #lectura.previo #notas { opacity: .4; }
+  #lectura.vacia #acorde, #lectura.vacia #notas { display: none; }
+  #lectura.vacia #nombre { opacity: 1; font: 600 34px/1.2 var(--rotulo); max-width: 20ch; }
+  #ayuda { color: var(--suave); margin-top: 8px; max-width: 46ch; }
+  #lectura:not(.vacia) #ayuda { display: none; }
+  #pedal { position: absolute; top: 16px; right: 24px; padding: 4px 14px; border-radius: 20px; background: var(--pedal); color: var(--ebano); font-weight: 600; visibility: hidden; }
+  #pedal.on { visibility: visible; }
+
+  /* Preparar */
+  #preparar { flex: 1; min-height: 0; overflow: auto; padding: 4px 24px 20px; display: grid; grid-template-columns: minmax(260px, min(34vw, 440px)) minmax(0, 740px); justify-content: center; align-items: center; align-content: safe center; gap: 20px clamp(24px, 5vw, 80px); }
+  #circulo { display: block; width: 100%; max-height: calc(78vh - 170px); min-height: 250px; user-select: none; }
+  #circulo g[role=radio] { cursor: pointer; outline: none; }
+  #circulo .cuna { fill: var(--panel2); transition: fill .12s; }
+  #circulo .menor .cuna { fill: var(--panel); }
+  #circulo g:hover > .cuna { fill: #2e5750; }
+  #circulo text { fill: var(--texto); font: 600 21px var(--rotulo); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  #circulo .menor text { font-size: 15px; fill: var(--suave); }
+  #circulo g[aria-checked=true] > .cuna { fill: var(--marfil); }
+  #circulo g[aria-checked=true] > text { fill: var(--ebano); }
+  #circulo g:focus-visible > .cuna { stroke: var(--pedal); stroke-width: 4; }
+  #circulo .via { fill: none; stroke: var(--hondo); }
+  #circulo .logro { fill: none; stroke: var(--suave); }
+  #circulo .logro.lograda { stroke: var(--bien); }
+  #circulo .centro { font-size: 40px; }
+  #circulo .pie { font: 14px "Segoe UI", sans-serif; fill: var(--suave); }
+  #ficha { display: grid; gap: 16px; min-width: 0; }
+  #titulo { font: 600 clamp(36px, 5vw, 56px)/1.05 var(--rotulo); text-wrap: balance; }
+  #nota { color: var(--suave); margin-top: 6px; max-width: 58ch; }
+  #datos { display: flex; flex-wrap: wrap; gap: 2px 24px; }
+  #datos div { display: flex; gap: 8px; }
+  #datos dt { color: var(--suave); }
+  #datos button { padding: 0; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+  #datos button:hover { background: none; color: var(--ahora); }
+  #pasos { display: flex; align-items: flex-start; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--linea) transparent; }
+  .paso { flex: none; min-width: 40px; text-align: center; font: 600 20px/1.2 var(--rotulo); }
+  .paso small { display: block; width: 26px; margin: 6px auto 4px; border-radius: 50%; background: var(--panel2); font: 600 14px/26px "Segoe UI", sans-serif; }
+  .salto { flex: 1 0 18px; max-width: 34px; text-align: center; color: var(--suave); font-size: 13px; line-height: 24px; }
+  .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+  .pulso { display: inline-flex; align-items: center; background: var(--hondo); border-radius: 10px; padding: 3px; }
+  .pulso button { border: 0; padding: 4px 12px; font-size: 20px; line-height: 28px; border-radius: 7px; }
+  #bpm { width: 48px; border: 0; background: none; text-align: center; font-weight: 600; appearance: textfield; border-radius: 6px; padding: 5px 0; }
+  #bpm::-webkit-inner-spin-button { display: none; }
+  .pulso span { color: var(--suave); font-size: 14px; padding-right: 4px; }
+  #pista { color: var(--ahora); }
+  #pista:empty { display: none; }
+
+  /* Practicar */
+  #cabina { flex: none; padding: 2px 24px 12px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px 20px; }
+  #cabina h2 { font: 600 20px/1.2 var(--rotulo); }
+  #mensaje { color: var(--suave); min-height: 24px; }
+  #mensaje.error { color: #ff9aaa; }
+  #siguiente { display: flex; align-items: center; gap: 14px; font: 600 clamp(40px, 7vh, 60px)/1 var(--rotulo); color: var(--ahora); }
+  #siguiente small { font: 600 18px/1 "Segoe UI", sans-serif; color: var(--ebano); background: var(--ahora); border-radius: 20px; padding: 7px 14px; }
+  #detener { justify-self: end; }
+  #avance { grid-column: 1 / -1; display: flex; gap: 3px; }
+  #avance i { flex: 1; height: 6px; border-radius: 3px; background: var(--panel2); }
+  #avance i.bien { background: var(--bien); } #avance i.mal { background: var(--mal); } #avance i.ahora { background: var(--ahora); }
+  #cuenta { position: absolute; inset: 36% 62% auto 0; z-index: 1; text-align: center; font: 600 clamp(90px, 20vh, 180px)/1 var(--rotulo); pointer-events: none; }
+
+  /* Resultado */
+  #resultado { flex: 1; min-height: 0; overflow: auto; padding: 8px 24px 20px; display: grid; grid-template-columns: auto minmax(0, 560px); justify-content: center; align-content: safe center; align-items: center; gap: 24px clamp(28px, 6vw, 88px); }
+  #resultado.simple { grid-template-columns: minmax(0, 620px); }
+  #aro { position: relative; width: clamp(170px, 28vh, 250px); aspect-ratio: 1; }
+  #aro svg { width: 100%; transform: rotate(-90deg); fill: none; stroke-width: 9; }
+  #aro b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font: 600 clamp(64px, 11vh, 96px)/1 var(--rotulo); }
+  #aro b small { font: 400 15px/1.4 "Segoe UI", sans-serif; color: var(--suave); }
+  #resultado section { display: grid; gap: 16px; }
+  #resultado h2 { font: 600 38px/1.1 var(--rotulo); }
+  #resultado h2 + p { color: var(--suave); margin-top: 4px; }
+  .medidas { display: grid; gap: 8px; }
+  .medidas div { display: grid; grid-template-columns: 130px 1fr 40px; align-items: center; gap: 12px; }
+  .medidas dd:last-child { text-align: right; font-weight: 600; }
+  .barra { height: 8px; border-radius: 4px; background: var(--hondo); overflow: hidden; }
+  .barra i { display: block; height: 100%; border-radius: 4px; background: var(--marfil); }
+  .cinta { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cinta span { min-width: 36px; padding: 3px 6px; border-radius: 6px; text-align: center; font-size: 14px; font-weight: 600; background: #2a6242; }
+  .cinta .mal { background: #96283c; }
+  #resultado ul { list-style: none; display: grid; gap: 4px; }
+  #resultado li { padding-left: 18px; position: relative; }
+  #resultado li::before { content: ''; position: absolute; left: 0; top: .65em; width: 8px; height: 3px; background: var(--ahora); }
+
+  /* Teclado */
+  #marco { flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--linea) var(--hondo); background: var(--hondo); }
+  #escena { min-width: 100%; display: flex; flex-direction: column; }
+  #estela { flex: 1; min-height: 0; width: 100%; display: block; }
+  #piano { position: relative; overflow: hidden; flex: none; height: clamp(120px, 23vh, 220px); border-top: 6px solid #7d2a31; box-shadow: inset 0 8px 10px -6px #0008; touch-action: none; user-select: none; background: #000; }
+  .tecla { position: absolute; top: 0; }
+  .blanca { height: 100%; background: linear-gradient(#d9d5c8, var(--marfil) 14%, var(--marfil) 94%, #d5d0c1 95%); border: solid #8d968f; border-width: 0 1px 0 0; border-radius: 0 0 5px 5px; }
+  .negra { height: 62%; background: linear-gradient(#0b1211, #26312f 88%, #0b1211 89%); border-radius: 0 0 4px 4px; z-index: 1; box-shadow: 2px 3px 4px #0007; }
+  .blanca span { position: absolute; bottom: 9px; width: 100%; text-align: center; font-size: clamp(9px, calc(var(--tecla) * .3), 13px); color: #52605b; pointer-events: none; }
+  .tecla.sostenida { background: var(--pedal); }
+  .tecla.activa { background: var(--libre); }
+  .tecla.siguiente { background: var(--ahora); }
+  .tecla.acierto, .tecla.demo { background: var(--bien); }
+  .tecla.fallo { background: var(--mal); }
+  .tecla.activa, .tecla.demo { box-shadow: inset 0 6px 8px -3px #0006; }
+  .tecla[data-dedo]::after {
+    --d: clamp(16px, calc(var(--tecla) * .6), 30px);
+    content: attr(data-dedo); position: absolute; left: 50%; transform: translateX(-50%); bottom: 32px;
+    width: var(--d); height: var(--d); border-radius: 50%; background: #24564f; color: #fff;
+    font-weight: 600; font-size: calc(var(--d) * .62); line-height: var(--d); text-align: center; pointer-events: none;
+  }
+  .negra[data-dedo]::after { bottom: 12px; background: none; }
+  .tecla.siguiente[data-dedo]::after { background: var(--ebano); color: var(--ahora); }
+  .negra.siguiente[data-dedo]::after { background: none; color: var(--ebano); }
+  .tecla.fallo::before { content: '✕'; position: absolute; top: 34%; width: 100%; text-align: center; color: #fff; font-size: 18px; font-weight: 700; }
+
+  /* Qué se ve en cada momento */
+  body:not([data-vista=libre]) #lectura, body:not([data-vista=preparar]) #preparar,
+  body:not([data-vista=practicar]) :is(#cabina, #cuenta), body:not([data-vista=resultado]) #resultado { display: none; }
+  body:is([data-vista=libre], [data-vista=practicar]) #marco { flex: 1; min-height: 0; background: var(--fondo); }
+  body:is([data-vista=libre], [data-vista=practicar]) #escena { height: 100%; }
+  body:is([data-vista=preparar], [data-vista=resultado]) #estela { display: none; }
+
+  /* Progreso */
+  dialog { background: var(--panel); color: var(--texto); border: 1px solid var(--linea); border-radius: 14px; padding: 24px; max-width: 95vw; max-height: 92vh; }
+  dialog::backdrop { background: #06100eb8; }
+  dialog h2 { font: 600 26px/1.2 var(--rotulo); }
+  dialog p { margin: 4px 0 14px; color: var(--suave); }
+  dialog table { border-collapse: collapse; margin-bottom: 16px; }
+  dialog th { font-weight: 400; font-size: 14px; text-align: left; padding: 4px 6px; color: var(--suave); }
+  dialog td { padding: 2px; }
+  dialog td button { width: 124px; padding: 4px 10px; display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; background: var(--panel2); border-color: transparent; }
+  dialog td button:hover { border-color: var(--marfil); }
+  dialog td button.lograda { background: #2a6242; }
+
+  @media (max-width: 760px) {
+    header { flex-wrap: wrap; padding-inline: 16px; }
+    #conectar span { max-width: 120px; }
+    #preparar, #resultado { grid-template-columns: minmax(0, 1fr); align-content: start; padding-inline: 16px; }
+    #circulo { height: 320px; max-height: none; min-height: 0; }
+    #aro { justify-self: center; }
+    #cabina { grid-template-columns: 1fr auto; padding-inline: 16px; }
+    #siguiente { grid-row: 2; grid-column: 1 / -1; }
+    dialog td button { width: 78px; padding-inline: 6px; font-size: 14px; }
+  }
+  @media (max-height: 760px) and (min-width: 761px) {
+    #ficha { gap: 11px; } #titulo { font-size: 36px; } #nota { font-size: 15px; }
+    #circulo { max-height: calc(100vh - 230px); } #piano { height: clamp(100px, 20vh, 150px); }
+    .tecla[data-dedo]::after { bottom: 24px; } .blanca span { bottom: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-vista="preparar">
+<header>
+  <h1>Pianito</h1>
+  <nav class="opciones" aria-label="Modo">
+    <button id="modoEscalas" aria-pressed="true">Escalas</button>
+    <button id="modoLibre" aria-pressed="false">Libre</button>
+  </nav>
+  <button id="conectar"><i></i><span>Conectar teclado</span></button>
+  <button id="abrirAjustes" popovertarget="ajustes">Ajustes</button>
+  <a id="volver" href="../">Portafolio</a>
+</header>
+<div id="estado" role="status" hidden></div>
+
+<div id="ajustes" popover>
+  <h2>Ajustes</h2>
+  <label class="interruptor"><input type="checkbox" id="sonido" checked> Sonido del piano</label>
+  <label>Volumen <input type="range" id="volumen" min="0" max="100" value="60"></label>
+  <label id="cajaEntrada" hidden>Teclado MIDI <select id="entrada"></select></label>
+  <p>Última señal MIDI: <b id="evento">ninguna todavía</b></p>
+  <p>Sin teclado puedes tocar con el ratón o con la PC: <b>Z–M</b> y <b>Q–I</b> son las notas, <b>espacio</b> es el pedal.</p>
+</div>
+
+<main>
+  <section id="lectura" class="vacia">
+    <div id="acorde"></div>
+    <div id="nombre">Toca una nota o un acorde</div>
+    <div id="notas"></div>
+    <p id="ayuda">Verás su nombre aquí y las notas subirán desde las teclas. Sin teclado, usa el ratón o las teclas Z–M y Q–I de la PC.</p>
+    <span id="pedal">Pedal</span>
+  </section>
+
+  <section id="preparar">
+    <svg id="circulo" viewBox="0 0 400 400" role="radiogroup" aria-label="Elige la escala en el círculo de quintas"></svg>
+    <div id="ficha">
+      <div><h2 id="titulo"></h2><p id="nota"></p></div>
+      <fieldset class="opciones" id="tipos" aria-label="Tipo de escala" style="justify-self:start;flex-wrap:wrap"></fieldset>
+      <dl id="datos"></dl>
+      <div id="pasos"></div>
+      <div class="fila">
+        <fieldset class="opciones" aria-label="Mano">
+          <label><input type="radio" name="mano" value="i">Izquierda</label><label><input type="radio" name="mano" value="d">Derecha</label>
+        </fieldset>
+        <fieldset class="opciones" aria-label="Octavas">
+          <label><input type="radio" name="oct" value="1">1 octava</label><label><input type="radio" name="oct" value="2">2 octavas</label>
+        </fieldset>
+        <div class="pulso"><button id="menos" aria-label="Más lento">−</button><input type="number" id="bpm" min="30" max="240" value="60" aria-label="Pulsos por minuto"><span>ppm</span><button id="mas" aria-label="Más rápido">+</button></div>
+        <label class="interruptor"><input type="checkbox" id="metro"> Metrónomo</label>
+      </div>
+      <p id="pista" role="status"></p>
+      <div class="fila">
+        <button id="aprender" class="principal">Aprender</button>
+        <button id="evaluar">Evaluarme</button>
+        <button id="escuchar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Escuchar</button>
+        <button id="azar" class="texto">Elegir por mí</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="cabina">
+    <div><h2 id="tituloPractica"></h2><div id="mensaje" role="status"></div></div>
+    <div id="siguiente"><span id="sigNota"></span><small id="sigDedo"></small></div>
+    <button id="detener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>Detener</button>
+    <div id="avance" aria-hidden="true"></div>
+  </section>
+  <div id="cuenta" aria-hidden="true"></div>
+
+  <div id="resultado"></div>
+
+  <div id="marco"><div id="escena">
+    <canvas id="estela"></canvas>
+    <div id="piano"></div>
+  </div></div>
+</main>
+<dialog id="progreso"></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const CIFRA = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const LATINA = ['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
+const MIN = 21, MAX = 108, BLANCAS = 52;
+const esNegra = n => [1,3,6,8,10].includes(n % 12);
+const conOctava = n => LATINA[n % 12] + (Math.floor(n / 12) - 1);
+
+/* ---------- Teclado en pantalla ---------- */
+const teclas = {}, geo = {};
+{
+  let b = 0;
+  const ancho = 100 / BLANCAS;
+  for (let n = MIN; n <= MAX; n++) {
+    const el = document.createElement('div');
+    const negra = esNegra(n);
+    const w = negra ? ancho * .62 : ancho;
+    const x = negra ? b * ancho - w / 2 : b * ancho;
+    el.className = 'tecla ' + (negra ? 'negra' : 'blanca');
+    el.style.left = x + '%'; el.style.width = w + '%';
+    el.dataset.nota = n;
+    if (n % 12 === 0) el.innerHTML = `<span>${conOctava(n)}</span>`;
+    if (!negra) b++;
+    $('piano').append(el);
+    teclas[n] = el; geo[n] = { x: x / 100, w: w / 100 };
+  }
+}
+
+/* ---------- Sonido ---------- */
+let ctx, salida, onda;
+const voces = new Map();
+function iniciarAudio() {
+  if (!ctx) {
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+    salida = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    salida.connect(comp).connect(ctx.destination);
+    const arm = new Float32Array([0, 1, .5, .28, .16, .1, .06, .04, .02]);
+    onda = ctx.createPeriodicWave(new Float32Array(arm.length), arm);
+    ajustarVolumen();
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+function ajustarVolumen() {
+  if (ctx) salida.gain.setTargetAtTime($('sonido').checked ? ($('volumen').value / 100) ** 2 : 0, ctx.currentTime, .01);
+}
+function sonar(n, vel) {
+  if (!ctx) return;
+  callar(n, .03);
+  const t = ctx.currentTime, f = 440 * 2 ** ((n - 69) / 12), v = vel / 127;
+  const osc = ctx.createOscillator(), filtro = ctx.createBiquadFilter(), gan = ctx.createGain();
+  osc.setPeriodicWave(onda); osc.frequency.value = f;
+  filtro.type = 'lowpass';
+  // Más fuerza = sonido más brillante, que se apaga con el tiempo
+  filtro.frequency.setValueAtTime(Math.min(16000, f * (2 + 7 * v)), t);
+  filtro.frequency.setTargetAtTime(Math.min(16000, f * 1.6), t, .5);
+  gan.gain.setValueAtTime(0, t);
+  gan.gain.linearRampToValueAtTime(.05 + .5 * v * v, t + .004);
+  gan.gain.setTargetAtTime(0, t + .004, Math.max(.25, 2.4 * 2 ** ((48 - n) / 24)));
+  osc.connect(filtro).connect(gan).connect(salida);
+  osc.start(t); osc.stop(t + 20);
+  voces.set(n, { osc, gan });
+}
+function callar(n, cola = .09) {
+  const voz = voces.get(n);
+  if (!voz) return;
+  voces.delete(n);
+  const t = ctx.currentTime;
+  voz.gan.gain.cancelAndHoldAtTime ? voz.gan.gain.cancelAndHoldAtTime(t) : voz.gan.gain.cancelScheduledValues(t);
+  voz.gan.gain.setTargetAtTime(0, t, cola);
+  voz.osc.stop(t + cola * 8);
+}
+
+/* ---------- Estado de las notas ---------- */
+const pulsadas = new Map(), sostenidas = new Set();
+let pedal = false;
+function notaOn(n, vel) {
+  sostenidas.delete(n);
+  cerrarEstela(n);
+  pulsadas.set(n, vel);
+  sonar(n, vel);
+  abrirEstela(n, vel);
+  pintar(n); mostrarAcorde();
+  juzgar(n);
+}
+function notaOff(n) {
+  if (!pulsadas.delete(n)) return;
+  if (pedal) sostenidas.add(n); else callar(n);
+  cerrarEstela(n);
+  teclas[n]?.classList.remove('acierto', 'fallo');
+  pintar(n); mostrarAcorde();
+}
+function ponerPedal(on) {
+  if (on === pedal) return;
+  pedal = on;
+  $('pedal').classList.toggle('on', on);
+  if (!on) for (const n of [...sostenidas]) { sostenidas.delete(n); callar(n); pintar(n); }
+}
+function soltarTodo() {
+  ponerPedal(false);
+  for (const n of [...pulsadas.keys()]) notaOff(n);
+}
+function pintar(n) {
+  const el = teclas[n];
+  if (!el) return;
+  el.classList.toggle('activa', pulsadas.has(n));
+  el.classList.toggle('sostenida', sostenidas.has(n));
+}
+
+/* ---------- Acordes ---------- */
+// [intervalos, sufijo en cifrado, nombre]
+const TIPOS = [
+  [[0,4,7],'','mayor'], [[0,3,7],'m','menor'], [[0,3,6],'dim','disminuido'], [[0,4,8],'aug','aumentado'],
+  [[0,2,7],'sus2','sus2'], [[0,5,7],'sus4','sus4'],
+  [[0,4,7,10],'7','séptima'], [[0,4,7,11],'maj7','séptima mayor'], [[0,3,7,10],'m7','menor séptima'],
+  [[0,3,7,11],'m(maj7)','menor con séptima mayor'], [[0,3,6,10],'m7♭5','semidisminuido'], [[0,3,6,9],'dim7','disminuido séptima'],
+  [[0,5,7,10],'7sus4','séptima sus4'], [[0,4,7,9],'6','sexta'], [[0,3,7,9],'m6','menor sexta'],
+  [[0,2,4,7],'add9','con novena'], [[0,2,3,7],'m(add9)','menor con novena'],
+  [[0,2,4,7,10],'9','novena'], [[0,2,4,7,11],'maj9','novena mayor'], [[0,2,3,7,10],'m9','menor novena'],
+  [[0,4,10],'7','séptima (sin quinta)'], [[0,4,11],'maj7','séptima mayor (sin quinta)'], [[0,3,10],'m7','menor séptima (sin quinta)'],
+  [[0,7],'5','quinta'],
+];
+const TABLA = new Map(TIPOS.map(([i, s, nom]) => [i.join(), [s, nom]]));
+function detectar(notas) {
+  const ord = [...notas].sort((a, b) => a - b);
+  const bajo = ord[0] % 12;
+  const clases = [...new Set(ord.map(n => n % 12))];
+  if (clases.length === 1) return [CIFRA[bajo], LATINA[bajo]];
+  // Primero se prueba el bajo como raíz; si no encaja, es una inversión
+  for (const r of [bajo, ...clases.filter(c => c !== bajo)]) {
+    const tipo = TABLA.get(clases.map(c => (c - r + 12) % 12).sort((a, b) => a - b).join());
+    if (tipo && !(tipo[0] === '5' && r !== bajo)) {
+      const inv = r !== bajo;
+      return [CIFRA[r] + tipo[0] + (inv ? '/' + CIFRA[bajo] : ''),
+              `${LATINA[r]} ${tipo[1]}${inv ? ', bajo en ' + LATINA[bajo] : ''}`];
+    }
+  }
+  return null;
+}
+function mostrarAcorde() {
+  $('lectura').classList.toggle('previo', !pulsadas.size);
+  if (!pulsadas.size) return;
+  $('lectura').classList.remove('vacia');
+  const r = detectar(pulsadas.keys());
+  $('acorde').textContent = r ? r[0] : '–';
+  $('nombre').textContent = r ? r[1] : 'Sin acorde reconocido';
+  $('notas').textContent = [...pulsadas.keys()].sort((a, b) => a - b).map(conOctava).join('  ');
+}
+
+/* ---------- Estela de notas ---------- */
+const lienzo = $('estela'), g = lienzo.getContext('2d');
+let estelas = [], animando = false;
+const VEL = 130; // píxeles por segundo
+function abrirEstela(n, vel) {
+  if (!geo[n] || P.fase || !lienzo.clientHeight) return; // en la práctica se ven las notas que caen
+  estelas.push({ n, vel, ini: performance.now(), fin: null });
+  animar();
+}
+function animar() {
+  if (!animando) { animando = true; requestAnimationFrame(dibujar); }
+}
+function cerrarEstela(n) {
+  for (const e of estelas) if (e.n === n && e.fin === null) e.fin = performance.now();
+}
+function dibujar() {
+  const W = lienzo.clientWidth, H = lienzo.clientHeight, dpr = devicePixelRatio || 1, ahora = performance.now();
+  if (lienzo.width !== Math.round(W * dpr) || lienzo.height !== Math.round(H * dpr)) {
+    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+  }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#ff8f73';
+  estelas = estelas.filter(e => e.fin === null || (ahora - e.fin) / 1000 * VEL < H);
+  for (const e of estelas) {
+    const abajo = H - (e.fin === null ? 0 : (ahora - e.fin) / 1000 * VEL);
+    const arriba = Math.max(-10, H - (ahora - e.ini) / 1000 * VEL);
+    g.globalAlpha = .3 + .7 * e.vel / 127;
+    g.beginPath();
+    g.roundRect(geo[e.n].x * W + 1, arriba, geo[e.n].w * W - 2, Math.max(3, abajo - arriba), 5);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  if (P.fase) avanzar(ahora);
+  if (P.fase) dibujarCaida(W, H);
+  if (estelas.length || P.fase) requestAnimationFrame(dibujar); else animando = false;
+}
+
+/* ---------- MIDI ---------- */
+let midi;
+function estado(txt, clase = '') {
+  $('estado').textContent = txt; $('estado').className = clase; $('estado').hidden = !txt;
+}
+async function conectar() {
+  iniciarAudio();
+  if (midi) return listar();
+  if (!navigator.requestMIDIAccess) return estado('Este navegador no permite MIDI. Abre la página en Chrome o Edge.', 'error');
+  estado('Acepta el permiso de MIDI que pide el navegador…');
+  try {
+    midi = await navigator.requestMIDIAccess();
+    midi.onstatechange = listar; // detecta al enchufar o desenchufar
+    listar();
+  } catch (e) {
+    estado(e.name === 'NotAllowedError' || e.name === 'SecurityError'
+      ? 'Permiso de MIDI denegado. Actívalo en el icono junto a la dirección y vuelve a pulsar. Si estás en la vista previa, abre la página en Chrome o Edge.'
+      : 'No se pudo abrir MIDI: ' + e.message, 'error');
+  }
+}
+let firma = '';
+function listar() {
+  const entradas = [...midi.inputs.values()].filter(e => e.state === 'connected');
+  const nueva = entradas.map(e => e.id).join('|');
+  if (nueva !== firma) {
+    firma = nueva;
+    soltarTodo(); // evita notas colgadas si se desenchufa
+    const previo = $('entrada').value;
+    $('entrada').replaceChildren(new Option('Todas las entradas', ''), ...entradas.map(e => new Option(e.name || 'Teclado MIDI', e.id)));
+    $('entrada').value = entradas.some(e => e.id === previo) ? previo : '';
+  }
+  for (const e of entradas) e.onmidimessage = recibir;
+  $('cajaEntrada').hidden = entradas.length < 2;
+  $('conectar').className = entradas.length ? 'ok' : '';
+  $('conectar').lastElementChild.textContent = entradas.length ? entradas.map(e => e.name || 'Teclado MIDI').join(', ') : 'Buscar teclado';
+  if (entradas.length) estado(''); // el botón ya muestra el nombre
+  else estado('No veo ningún teclado. Enchúfalo, enciéndelo y cierra otros programas de música.');
+}
+function recibir(ev) {
+  const [st, a, b] = ev.data;
+  if (st >= 0xF0) return; // reloj y mensajes de sistema
+  const elegido = $('entrada').value;
+  if (elegido && ev.currentTarget.id !== elegido) return;
+  const tipo = st & 0xF0, canal = (st & 15) + 1;
+  if (tipo === 0x90 && b > 0) { notaOn(a, b); registro(`${conOctava(a)}, fuerza ${b}, canal ${canal}`); }
+  else if (tipo === 0x80 || tipo === 0x90) notaOff(a);
+  else if (tipo === 0xB0) {
+    if (a === 64) ponerPedal(b >= 64);
+    else if (a === 120 || a === 123) soltarTodo();
+    registro(`Control ${a}, valor ${b}, canal ${canal}`);
+  }
+  else if (tipo === 0xE0) registro(`Pitch bend ${((b << 7) | a) - 8192}, canal ${canal}`);
+}
+function registro(t) { $('evento').textContent = t; }
+
+$('conectar').onclick = conectar;
+$('entrada').onchange = soltarTodo;
+$('sonido').onchange = $('volumen').oninput = ajustarVolumen;
+
+/* ---------- Ratón / táctil ---------- */
+const punteros = new Map();
+function notaEn(ev) {
+  const n = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.tecla')?.dataset.nota;
+  return n ? +n : null;
+}
+$('piano').addEventListener('pointerdown', ev => {
+  if (ev.button) return;
+  iniciarAudio();
+  const n = notaEn(ev);
+  punteros.set(ev.pointerId, n);
+  if (n !== null) notaOn(n, 85);
+});
+addEventListener('pointermove', ev => {
+  if (!punteros.has(ev.pointerId)) return;
+  const antes = punteros.get(ev.pointerId), n = notaEn(ev);
+  if (n === antes) return;
+  if (antes !== null) notaOff(antes);
+  punteros.set(ev.pointerId, n);
+  if (n !== null) notaOn(n, 85);
+});
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, ev => {
+  const n = punteros.get(ev.pointerId);
+  punteros.delete(ev.pointerId);
+  if (n != null) notaOff(n);
+});
+
+/* ---------- Teclado de la PC ---------- */
+const PC = {};
+['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM'].forEach((c, i) => PC[c] = 48 + i);
+['KeyQ','Digit2','KeyW','Digit3','KeyE','KeyR','Digit5','KeyT','Digit6','KeyY','Digit7','KeyU','KeyI'].forEach((c, i) => PC[c] = 60 + i);
+addEventListener('keydown', ev => {
+  if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || ev.target.closest?.('select, input[type=number]')) return;
+  if (ev.code === 'Space' && !ev.target.closest?.('button, input')) { ev.preventDefault(); ponerPedal(true); }
+  else if (ev.code in PC) { iniciarAudio(); notaOn(PC[ev.code], 85); }
+});
+addEventListener('keyup', ev => {
+  if (ev.code === 'Space') ponerPedal(false);
+  else if (ev.code in PC) notaOff(PC[ev.code]);
+});
+// Solo suelta teclas de PC al cambiar de ventana: el MIDI sigue funcionando
+addEventListener('blur', () => { for (const n of Object.values(PC)) notaOff(n); });
+
+/* ---------- Escalas: datos ---------- */
+const LETRAS = ['Do','Re','Mi','Fa','Sol','La','Si'], BASE = [0,2,4,5,7,9,11];
+const ALTER = { '-2': '♭♭', '-1': '♭', 0: '', 1: '♯', 2: '×' };
+const ESCALAS = {
+  mayor:    { nombre: 'mayor', iv: [0,2,4,5,7,9,11], nota: 'Suena abierta y alegre. Los semitonos caen entre los grados 3–4 y 7–8.' },
+  natural:  { nombre: 'menor natural', iv: [0,2,3,5,7,8,10], nota: 'Usa las mismas notas que su relativa mayor, pero empieza en otra.' },
+  armonica: { nombre: 'menor armónica', iv: [0,2,3,5,7,8,11], nota: 'Es la natural con el 7.º grado subido un semitono; por eso hay un salto de tono y medio (T½) entre 6 y 7.' },
+  melodica: { nombre: 'menor melódica', iv: [0,2,3,5,7,9,11], baja: [0,2,3,5,7,8,10], nota: 'Al subir se elevan los grados 6 y 7; al bajar vuelve a ser la menor natural.' },
+};
+// Letra con la que se escribe cada tónica (índice en LETRAS)
+const TON_MAYOR = [0,1,1,2,2,3,3,4,5,5,6,6], TON_MENOR = [0,0,1,2,2,3,3,4,4,5,6,6];
+const letraTonica = (pc, tipo) => (tipo === 'mayor' ? TON_MAYOR : TON_MENOR)[pc];
+function nombreGrado(pc, tipo, iv, d) {
+  const l = (letraTonica(pc, tipo) + d) % 7;
+  const dif = ((pc + iv[d] - BASE[l]) % 12 + 18) % 12 - 6;
+  return LETRAS[l] + ALTER[dif];
+}
+const nombreEscala = (pc, tipo) => `${nombreGrado(pc, tipo, ESCALAS[tipo].iv, 0)} ${ESCALAS[tipo].nombre}`;
+
+// Digitación: tónica inicial, grados 2 a 7, tónica intermedia, tónica más aguda
+const D_DO = '1 231234 1 5', D_FA = '1 234123 1 4', D_SIb = '2 123123 4 4', D_MIb = '3 123412 3 3',
+      D_LAb = '3 412312 3 3', D_REb = '2 312341 2 2', D_FAs = '2 341231 2 2', D_MEL = '2 312341 2 3';
+const I_DO = '5 432132 1 1', I_SI = '4 321432 1 1', I_FAs = '4 321321 4 4', I_NEG = '3 214321 3 3';
+const DEDOS = {
+  d: { mayor: [D_DO,D_REb,D_DO,D_MIb,D_DO,D_FA,D_FAs,D_DO,D_LAb,D_DO,D_SIb,D_DO],
+       menor: [D_DO,D_LAb,D_DO,D_MIb,D_DO,D_FA,D_LAb,D_DO,D_LAb,D_DO,D_SIb,D_DO] },
+  i: { mayor: [I_DO,I_NEG,I_DO,I_NEG,I_DO,I_DO,I_FAs,I_DO,I_NEG,I_DO,I_NEG,I_SI],
+       menor: [I_DO,I_NEG,I_DO,'2 143213 2 2',I_DO,I_DO,I_FAs,I_DO,'3 213214 3 3',I_DO,'2 132143 2 2',I_SI] },
+};
+function digitacion(pc, tipo, mano, subiendo) {
+  let d = DEDOS[mano][tipo === 'mayor' ? 'mayor' : 'menor'][pc];
+  if (tipo === 'melodica' && subiendo) {
+    if (mano === 'd' && (pc === 1 || pc === 6)) d = D_MEL;
+    if (mano === 'i' && pc === 8) d = I_NEG;
+  }
+  const [ini, medio, inter, fin] = d.split(' ');
+  return { ini, medio, inter, fin };
+}
+// Secuencia completa: sube y baja. "off" son semitonos desde la primera nota.
+function construir(pc, tipo, mano, oct) {
+  const esc = ESCALAS[tipo], sube = [], baja = [];
+  const lado = (iv, dg, lista) => {
+    for (let k = 0; k <= 7 * oct; k++) {
+      const d = k % 7, o = (k - d) / 7;
+      const dedo = d ? dg.medio[d - 1] : k === 0 ? dg.ini : k === 7 * oct ? dg.fin : dg.inter;
+      lista.push({ off: o * 12 + iv[d], nombre: nombreGrado(pc, tipo, iv, d), dedo });
+    }
+  };
+  lado(esc.iv, digitacion(pc, tipo, mano, true), sube);
+  lado(esc.baja || esc.iv, digitacion(pc, tipo, mano, false), baja);
+  return [...sube, ...baja.reverse().slice(1)];
+}
+
+/* ---------- Escalas: práctica ---------- */
+// fase: null (en reposo), 'escuchar', 'aprender' o 'evaluar'
+// pos: tiempo de la canción en pulsos; la nota k llega al teclado cuando pos = k
+const P = { activo: false, fase: null, seq: [], base: 60, i: 0, fallos: [], golpes: [], pos: 0, previo: 0, t0: 0, ms: 0 };
+// Lo elegido por la persona; "menor" recuerda qué menor usar en el anillo interior
+const S = { pc: 0, tipo: 'mayor', menor: 'natural', mano: 'd', oct: 1, bpm: 60, modo: 'escalas' };
+try { Object.assign(S, JSON.parse(localStorage.getItem('pianito-preferencias'))); } catch {}
+const recordar = () => { try { localStorage.setItem('pianito-preferencias', JSON.stringify(S)); } catch {} };
+const cfg = () => ({ pc: S.pc, tipo: S.tipo, mano: S.mano, oct: S.oct });
+const vista = v => { document.body.dataset.vista = v; };
+const cima = () => (P.seq.length - 1) / 2;
+const decir = (t, error = false) => {
+  if ($('mensaje').textContent !== t) $('mensaje').textContent = t;
+  $('mensaje').className = error ? 'error' : '';
+};
+const pista = t => { $('pista').textContent = t; };
+
+// Orden en que se escriben las alteraciones: Fa Do Sol Re La Mi Si, y al revés con bemoles
+const ordenArmadura = n => { const k = ['Fa','Do','Sol','Re','La','Mi','Si'].indexOf(n.replace(/[♯♭]/g, '')); return n.includes('♯') ? k : -k; };
+function prepararEscala() {
+  parar();
+  recordar();
+  const { pc, tipo, mano, oct } = cfg(), esc = ESCALAS[tipo];
+  P.seq = construir(pc, tipo, mano, oct);
+  P.base = (mano === 'd' ? 60 : 48) + pc;
+  if (mano === 'i' && oct === 2) P.base -= 12;
+  pista('');
+  $('titulo').textContent = nombreEscala(pc, tipo);
+  $('nota').textContent = esc.nota;
+  // Armadura: alteraciones de la mayor o de la menor natural
+  const iv = tipo === 'mayor' ? esc.iv : ESCALAS.natural.iv;
+  const alt = iv.map((_, d) => nombreGrado(pc, tipo, iv, d)).filter(n => /[♯♭]/.test(n))
+    .sort((a, b) => ordenArmadura(a) - ordenArmadura(b));
+  const signo = alt[0]?.includes('♯') ? 'sostenido' : 'bemol';
+  const rel = tipo === 'mayor' ? `${nombreGrado(pc, tipo, iv, 5)} menor` : `${nombreGrado(pc, tipo, iv, 2)} mayor`;
+  $('datos').innerHTML = `<div><dt>Armadura</dt><dd>${alt.length ? `${alt.length} ${signo}${alt.length > 1 ? 's' : ''} (${alt.join(', ')})` : 'sin alteraciones'}</dd></div>
+    <div><dt>Relativa</dt><dd><button>${rel}</button></dd></div>`;
+  $('datos').querySelector('button').onclick = () => tipo === 'mayor' ? elegir((pc + 9) % 12, S.menor) : elegir((pc + 3) % 12, 'mayor');
+  for (const [nombre, valor] of [['tipo', tipo], ['mano', mano], ['oct', oct]])
+    for (const e of document.getElementsByName(nombre)) e.checked = e.value === String(valor);
+  dibujarCirculo();
+  pintarPasos();
+  ajustarEscena();
+}
+// Ancho de las teclas: en Libre caben las 88; en Escalas se acerca a la zona que se toca
+function ajustarEscena() {
+  const vw = $('marco').clientWidth;
+  const tecla = P.activo ? Math.min(64, Math.max(32, vw / (S.oct === 1 ? 22 : 29))) : Math.max(20, vw / BLANCAS);
+  $('escena').style.width = Math.max(vw, tecla * BLANCAS) + 'px';
+  document.body.style.setProperty('--tecla', Math.max(tecla, vw / BLANCAS) + 'px');
+  centrar();
+}
+function centrar() {
+  const m = $('marco'), n = P.activo ? P.base + P.seq[cima()].off / 2 : 64;
+  m.scrollLeft = geo[n].x * m.scrollWidth - m.clientWidth / 2;
+}
+addEventListener('resize', ajustarEscena);
+
+const crear = (clase, texto = '') => { const e = document.createElement('div'); e.className = clase; e.textContent = texto; return e; };
+function pintarPasos() {
+  const c = cima(), desde = P.fase && P.i > c ? c : 0, trozo = P.seq.slice(desde, desde + c + 1);
+  if (P.fase) {
+    const p = P.seq[P.i];
+    if (p) { $('sigNota').textContent = p.nombre; $('sigDedo').textContent = `dedo ${p.dedo}`; }
+    [...$('avance').children].forEach((el, k) => {
+      el.className = k === P.i ? 'ahora' : k < P.i ? (P.fallos.some(f => f.i === k) ? 'mal' : 'bien') : '';
+    });
+  } else {
+    $('pasos').replaceChildren(...trozo.flatMap((p, k) => {
+      const el = crear('paso', p.nombre), dedo = document.createElement('small');
+      dedo.textContent = p.dedo; dedo.title = 'Dedo'; el.append(dedo);
+      return k ? [crear('salto', { 1: 'S', 2: 'T', 3: 'T½' }[p.off - trozo[k - 1].off]), el] : [el];
+    }));
+  }
+  // Marcas sobre las teclas
+  for (const n in teclas) { teclas[n].classList.remove('siguiente'); delete teclas[n].dataset.dedo; }
+  if (!P.activo) return;
+  for (const p of trozo) if (teclas[P.base + p.off]) teclas[P.base + p.off].dataset.dedo = p.dedo;
+  if ((P.fase === 'aprender' || P.fase === 'evaluar') && P.seq[P.i]) teclas[P.base + P.seq[P.i].off]?.classList.add('siguiente');
+}
+
+/* ---------- Círculo de quintas ---------- */
+const punto = (r, gr) => { const a = (gr - 90) * Math.PI / 180; return `${(200 + r * Math.cos(a)).toFixed(2)} ${(200 + r * Math.sin(a)).toFixed(2)}`; };
+const arco = (r, a, b) => `M${punto(r, a)}A${r} ${r} 0 0 1 ${punto(r, b)}`;
+const cuna = (r1, r2, a, b) => `${arco(r2, a, b)}L${punto(r1, b)}A${r1} ${r1} 0 0 0 ${punto(r1, a)}Z`;
+function dibujarCirculo() {
+  const svg = $('circulo'), conFoco = svg.contains(document.activeElement);
+  const anillo = (menor) => CIFRA.map((_, k) => {
+    const pc = (k * 7 + (menor ? 9 : 0)) % 12, tipo = menor ? S.menor : 'mayor';
+    const c = k * 30, a = c - 14.2, b = c + 14.2, m = marcas[clave(pc, tipo, S.mano)];
+    const [r1, r2, ra, rt, g] = menor ? [84, 128, 78, 107, 4] : [134, 184, 191, 159, 6];
+    const sel = pc === S.pc && menor === (S.tipo !== 'mayor');
+    const [x, y] = punto(rt, c).split(' ');
+    return `<g role="radio" class="${menor ? 'menor' : ''}" data-k="${k}" data-pc="${pc}" data-tipo="${tipo}" aria-checked="${sel}" tabindex="${sel ? 0 : -1}"
+      aria-label="${nombreEscala(pc, tipo)}, ${m === undefined ? 'sin evaluar' : 'mejor nota ' + m}">
+      <path class="cuna" d="${cuna(r1, r2, a, b)}"/><path class="via" stroke-width="${g}" d="${arco(ra, a, b)}"/>` +
+      (m ? `<path class="logro ${m >= 85 ? 'lograda' : ''}" stroke-width="${g}" d="${arco(ra, a, a + (b - a) * m / 100)}"/>` : '') +
+      `<text x="${x}" y="${y}">${nombreGrado(pc, tipo, ESCALAS[tipo].iv, 0)}${menor ? 'm' : ''}</text></g>`;
+  }).join('');
+  svg.innerHTML = anillo(false) + anillo(true) +
+    `<g id="verProgreso" role="button" tabindex="0" aria-label="Ver mi progreso en las 48 escalas" style="cursor:pointer"><circle cx="200" cy="200" r="66" fill="transparent"/>
+     <text class="centro" x="200" y="186">${aprobadas(S.mano)}/48</text><text class="pie" x="200" y="214">aprobadas</text>
+     <text class="pie" x="200" y="234" text-decoration="underline">Ver todas</text></g>`;
+  if (conFoco) svg.querySelector('[aria-checked=true]').focus();
+}
+$('circulo').onclick = ev => {
+  if (ev.target.closest('#verProgreso')) return mostrarProgreso();
+  const g = ev.target.closest('[data-pc]');
+  if (g) elegir(+g.dataset.pc, g.dataset.tipo);
+};
+$('circulo').onkeydown = ev => {
+  if (ev.target.id === 'verProgreso') { if (ev.key === 'Enter') mostrarProgreso(); return; }
+  const g = ev.target.closest('[data-pc]');
+  const giro = { ArrowRight: 1, ArrowLeft: -1 }[ev.key], cambio = ev.key === 'ArrowUp' || ev.key === 'ArrowDown';
+  if (!g || (!giro && !cambio)) return;
+  ev.preventDefault();
+  const k = (+g.dataset.k + (giro || 0) + 12) % 12, menor = g.classList.contains('menor') !== cambio;
+  elegir((k * 7 + (menor ? 9 : 0)) % 12, menor ? S.menor : 'mayor');
+};
+
+let notaDemo = null;
+function apagarDemo() {
+  if (notaDemo === null) return;
+  callar(notaDemo); teclas[notaDemo]?.classList.remove('demo'); notaDemo = null;
+}
+function parar() {
+  const eraExamen = P.fase === 'evaluar';
+  apagarDemo();
+  P.fase = null; P.i = 0; P.fallos = []; P.golpes = [];
+  $('cuenta').textContent = '';
+  vista(P.activo ? 'preparar' : 'libre');
+  if (eraExamen) metronomo();
+}
+function detener(motivo = '') {
+  if (!P.fase) return;
+  parar(); dibujarCirculo(); pintarPasos(); centrar(); pista(motivo);
+}
+async function comenzar(fase) {
+  iniciarAudio();
+  document.activeElement?.blur(); // para que la barra espaciadora sea el pedal
+  // El examen necesita el reloj de audio en marcha para que los clics coincidan con la caída
+  if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 500))]);
+  if (P.fase || !P.activo) return;
+  parar();
+  estelas = [];
+  P.fase = fase;
+  P.pos = fase === 'evaluar' ? -4 : -2;
+  P.previo = performance.now();
+  vista('practicar');
+  $('tituloPractica').textContent = nombreEscala(S.pc, S.tipo);
+  $('avance').replaceChildren(...P.seq.map(() => document.createElement('i')));
+  if (fase === 'escuchar') {
+    decir($('sonido').checked ? 'Escucha y mira cómo caen las notas' : 'Activa el sonido en Ajustes para oírla');
+  } else if (fase === 'aprender') {
+    decir('La nota te espera. Empieza en la octava que quieras');
+  } else {
+    decir('Prepárate');
+    P.ms = 60000 / pulso();
+    P.t0 = P.previo + 100 + 4 * P.ms; // cuatro pulsos de entrada
+    metronomo();
+  }
+  pintarPasos();
+  centrar();
+  animar();
+}
+
+// Margen para acertar una nota en el examen, en pulsos
+const margen = () => Math.min(.45, 500 / P.ms);
+
+// Mueve el tiempo de la canción en cada cuadro
+function avanzar(ahora) {
+  const dt = Math.min(100, Math.max(0, ahora - P.previo));
+  P.previo = ahora;
+  if (P.fase === 'evaluar') {
+    P.pos = (ahora - P.t0) / P.ms;
+    const cuenta = P.pos < 0 ? String(Math.min(4, Math.ceil(-P.pos))) : '';
+    if ($('cuenta').textContent !== cuenta) {
+      $('cuenta').textContent = cuenta;
+      if (!cuenta) decir('Toca cada nota cuando llegue al teclado');
+    }
+    const antes = P.i;
+    while (P.i < P.seq.length && (P.golpes[P.i] !== undefined || P.pos > P.i + margen())) {
+      if (P.golpes[P.i] === undefined) P.fallos.push({ i: P.i, n: null }); // se pasó sin tocarla
+      P.i++;
+    }
+    if (P.i === P.seq.length) return terminar();
+    if (P.i !== antes) pintarPasos();
+    return;
+  }
+  const paso = dt * pulso() / 60000;
+  if (P.fase === 'aprender') {
+    // Espera en la nota pendiente; si tocas más rápido, la caída te alcanza
+    P.pos = Math.min(P.i, P.pos + paso * (1 + 4 * Math.max(0, P.i - 1 - P.pos)));
+    return;
+  }
+  P.pos += paso;
+  if (P.pos < P.i) return;
+  apagarDemo();
+  if (P.i >= P.seq.length) return detener('Ahora prueba tú: pulsa «Aprender».');
+  pintarPasos();
+  notaDemo = P.base + P.seq[P.i].off;
+  sonar(notaDemo, 80);
+  teclas[notaDemo]?.classList.add('demo');
+  P.i++;
+}
+let destello = null; // brillo breve sobre la tecla recién tocada
+function dibujarCaida(W, H) {
+  const alto = Math.min(130, Math.max(44, H / 4)); // píxeles por pulso
+  // Líneas de pulso y de octava: ayudan a leer el ritmo y a ubicarse
+  g.fillStyle = 'rgba(169, 192, 186, .13)';
+  for (let k = Math.ceil(P.pos); k < P.pos + H / alto; k++) g.fillRect(0, H - (k - P.pos) * alto, W, 1);
+  for (let n = 24; n <= MAX; n += 12) g.fillRect(geo[n].x * W, 0, 1, H);
+  const sig = P.seq[P.i];
+  if (sig && P.fase !== 'escuchar') { // carril de la tecla que toca
+    const k = geo[P.base + sig.off], luz = g.createLinearGradient(0, 0, 0, H);
+    luz.addColorStop(0, 'rgba(255, 209, 102, .02)'); luz.addColorStop(1, 'rgba(255, 209, 102, .28)');
+    g.fillStyle = luz;
+    g.fillRect(k.x * W, 0, k.w * W, H);
+  }
+  g.textAlign = 'center';
+  P.seq.forEach((p, k) => {
+    const abajo = H - (k - P.pos) * alto, arriba = abajo - alto * .92;
+    if (abajo < 0 || arriba > H) return;
+    const n = P.base + p.off, x = geo[n].x * W + 2, w = geo[n].w * W - 4;
+    const mal = k !== P.i && P.fallos.some(f => f.i === k); // la pendiente sigue amarilla
+    const hecha = P.fase === 'evaluar' ? P.golpes[k] !== undefined || k < P.i : k < P.i;
+    g.fillStyle = mal ? '#e5405b' : hecha ? '#5fbf7f' : k === P.i ? '#ffd166' : esNegra(n) ? '#4aa695' : '#9be3d5';
+    g.beginPath(); g.roundRect(x, arriba, w, alto * .92, 7); g.fill();
+    g.fillStyle = '#0f1f1d';
+    const t = Math.min(24, Math.max(13, w * .55));
+    g.font = `700 ${t}px Bahnschrift, "Segoe UI", sans-serif`;
+    g.fillText(p.dedo, x + w / 2, abajo - 9);
+    g.font = `600 ${Math.max(11, t * .72)}px Bahnschrift, "Segoe UI", sans-serif`;
+    g.fillText(p.nombre, x + w / 2, abajo - 14 - t, w - 1);
+  });
+  const edad = destello ? (performance.now() - destello.t) / 350 : 1;
+  if (edad < 1) {
+    const k = geo[destello.n], h = Math.min(H, 150), luz = g.createLinearGradient(0, H, 0, H - h);
+    luz.addColorStop(0, destello.bien ? '#5fbf7f' : '#e5405b'); luz.addColorStop(1, 'transparent');
+    g.globalAlpha = 1 - edad; g.fillStyle = luz;
+    g.fillRect(k.x * W - 6, H - h, k.w * W + 12, h);
+    g.globalAlpha = 1;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && P.fase === 'evaluar') detener('La evaluación se detuvo porque cambiaste de pestaña.');
+});
+
+// La primera tónica fija la octava en la que se toca
+function ajustarOctava(n) {
+  if (n === P.base || (n - P.base) % 12 || n < MIN || n + P.seq[cima()].off > MAX) return;
+  P.base = n;
+  pintarPasos(); centrar();
+}
+function marcar(n, bien) {
+  if (geo[n]) destello = { n, bien, t: performance.now() };
+  teclas[n]?.classList.remove('acierto', 'fallo');
+  teclas[n]?.classList.add(bien ? 'acierto' : 'fallo');
+}
+// Recibe cada nota tocada, venga del MIDI, del ratón o de la PC
+function juzgar(n) {
+  if (!P.activo) return;
+  if (P.fase === 'evaluar') return juzgarExamen(n);
+  if (P.fase !== 'aprender') return;
+  if (P.i === 0) ajustarOctava(n);
+  const p = P.seq[P.i], bien = n === P.base + p.off;
+  marcar(n, bien);
+  if (!bien) {
+    P.fallos.push({ i: P.i, n });
+    return decir(`Eso fue ${LATINA[n % 12]}. Busca ${p.nombre}`, true);
+  }
+  P.i++;
+  if (P.i === P.seq.length) return terminar();
+  decir(P.i <= cima() ? 'Subiendo' : 'Ahora baja');
+  pintarPasos();
+}
+function juzgarExamen(n) {
+  const pos = (performance.now() - P.t0) / P.ms;
+  if (pos < -margen()) return; // durante la cuenta de entrada no se evalúa
+  if (P.i === 0 && P.golpes[0] === undefined && pos < margen()) ajustarOctava(n);
+  const k = Math.min(P.seq.length - 1, Math.max(0, Math.round(pos)));
+  const bien = n === P.base + P.seq[k].off && P.golpes[k] === undefined && Math.abs(pos - k) <= margen();
+  marcar(n, bien);
+  if (bien) P.golpes[k] = (pos - k) * P.ms; // milisegundos de adelanto (−) o atraso (+)
+  else P.fallos.push({ i: k, n });
+}
+function calificar(total, fallos, golpes, ms) {
+  const malas = new Set(fallos.map(f => f.i));
+  const notas = Math.round(100 * (total - malas.size) / total);
+  const difs = golpes.filter(x => x !== undefined).sort((a, b) => a - b);
+  if (!difs.length) return { notas, ritmo: 0, total: Math.round(notas * .7), sesgo: 0 };
+  const sesgo = difs[difs.length >> 1];
+  // Hasta 60 ms constantes se perdonan: suelen ser retraso del equipo
+  const comp = Math.max(-60, Math.min(60, sesgo)), tope = Math.min(300, ms * .45);
+  const ritmo = Math.round(100 * difs.reduce((s, x) =>
+    s + 1 - Math.min(1, Math.max(0, Math.abs(x - comp) - 35) / (tope - 35)), 0) / difs.length);
+  return { notas, ritmo, total: Math.round(notas * .7 + ritmo * .3), sesgo };
+}
+const lugar = i => i <= cima() ? `${P.seq[i].nombre} al subir` : `${P.seq[i].nombre} al bajar`;
+function terminar() {
+  const { fase, fallos, golpes, ms } = P, { pc, tipo, mano, oct } = cfg(), nombre = nombreEscala(pc, tipo);
+  const malas = [...new Set(fallos.map(f => f.i))].sort((a, b) => a - b);
+  const examen = fase === 'evaluar';
+  const cinta = `<div class="cinta">${P.seq.map((p, k) => `<span class="${malas.includes(k) ? 'mal' : ''}">${p.nombre}</span>`).join('')}</div>`;
+  const tips = malas.slice(0, 4).map(i => {
+    const otras = [...new Set(fallos.filter(f => f.i === i && f.n !== null && f.n !== P.base + P.seq[i].off).map(f => LATINA[f.n % 12]))];
+    return `${lugar(i)}: ${otras.length ? 'tocaste ' + otras.join(', ') : 'no la tocaste a tiempo'}`;
+  });
+  if (malas.length > 4) tips.push(`Y ${malas.length - 4} notas más con error`);
+  let html = '';
+  if (examen) {
+    const r = calificar(P.seq.length, fallos, golpes, ms);
+    const nivel = r.total >= 95 ? 'Dominada' : r.total >= 85 ? 'Aprobada' : r.total >= 60 ? 'Vas bien, falta pulirla' : 'Repítela más despacio';
+    if (Math.abs(r.sesgo) > 60) tips.push(`Tocas ${r.sesgo > 0 ? 'atrasado' : 'adelantado'}, unos ${Math.round(Math.abs(r.sesgo))} ms`);
+    if (golpes.length && r.ritmo < 80) tips.push('Baja las ppm y practica con el metrónomo');
+    if (!tips.length) tips.push(oct === 1 ? 'Prueba más rápido o con 2 octavas' : 'Prueba un poco más rápido');
+    const nuevo = golpes.length > 0 && guardar(clave(pc, tipo, mano), r.total);
+    const medida = (t, v) => `<div><dt>${t}</dt><dd class="barra"><i style="width:${v}%"></i></dd><dd>${v}</dd></div>`;
+    html = `<div id="aro"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" stroke="var(--panel2)"/>
+      <circle cx="60" cy="60" r="54" pathLength="100" stroke="${r.total >= 85 ? 'var(--bien)' : 'var(--marfil)'}" stroke-dasharray="${r.total} 100"/></svg>
+      <b>${r.total}<small>de 100</small></b></div>
+      <section><div><h2>${nivel}</h2><p>${nombre}, mano ${mano === 'd' ? 'derecha' : 'izquierda'}, ${Math.round(60000 / ms)} ppm${nuevo ? '. Tu mejor nota hasta ahora' : ''}</p></div>
+      <dl class="medidas">${medida('Notas correctas', r.notas)}${medida('Ritmo', r.ritmo)}</dl>`;
+  } else {
+    html = `<section><div><h2>${malas.length ? 'Escala completada' : 'Completada sin errores'}</h2>
+      <p>${nombre}. ${malas.length ? 'Repasa las notas en rojo antes de evaluarte.' : 'Ya puedes evaluarte.'}</p></div>`;
+  }
+  const listo = examen || malas.length ? 'aprender' : 'evaluar';
+  html += cinta + (tips.length ? `<ul>${tips.map(t => `<li>${t}</li>`).join('')}</ul>` : '') +
+    `<div class="fila"><button class="principal" data-ir="${examen ? 'evaluar' : listo}">${examen ? 'Repetir evaluación' : malas.length ? 'Repetir' : 'Evaluarme'}</button>
+     <button data-ir="${examen ? 'aprender' : malas.length ? 'evaluar' : 'aprender'}">${examen ? 'Practicar con guía' : malas.length ? 'Evaluarme' : 'Repetir'}</button>
+     <button data-ir="azar">Otra escala</button><button class="texto" data-ir="volver">Volver</button></div></section>`;
+  $('resultado').className = examen ? '' : 'simple';
+  $('resultado').innerHTML = html;
+  parar();
+  dibujarCirculo(); pintarPasos(); pista('');
+  vista('resultado');
+  centrar();
+  $('resultado').querySelector('.principal').focus({ focusVisible: false });
+}
+$('resultado').onclick = ev => {
+  const ir = ev.target.closest('[data-ir]')?.dataset.ir;
+  if (ir === 'azar') alAzar();
+  else if (ir === 'volver') { vista('preparar'); centrar(); }
+  else if (ir) comenzar(ir);
+};
+
+/* ---------- Escalas: progreso ---------- */
+const clave = (pc, tipo, mano) => `${pc}-${tipo}-${mano}`;
+let marcas = {};
+try { marcas = JSON.parse(localStorage.getItem('pianito-escalas')) || {}; } catch {}
+function guardar(k, puntos) {
+  const mejora = puntos > (marcas[k] ?? -1);
+  if (mejora) {
+    marcas[k] = puntos;
+    try { localStorage.setItem('pianito-escalas', JSON.stringify(marcas)); } catch {}
+  }
+  return mejora;
+}
+const aprobadas = mano => CIFRA.flatMap((_, pc) => Object.keys(ESCALAS).filter(t => marcas[clave(pc, t, mano)] >= 85)).length;
+function elegir(pc, tipo) {
+  S.pc = pc; S.tipo = tipo;
+  if (tipo !== 'mayor') S.menor = tipo;
+  prepararEscala();
+}
+function mostrarProgreso() {
+  const mano = S.mano, d = $('progreso'), tipos = Object.keys(ESCALAS);
+  d.innerHTML = `<h2>Mi progreso, mano ${mano === 'd' ? 'derecha' : 'izquierda'}</h2>
+    <p>${aprobadas(mano)} de 48 escalas aprobadas (85 o más). Pulsa una para practicarla.</p><table></table><button id="cerrar">Cerrar</button>`;
+  // Una fila por tónica, una columna por tipo
+  const tabla = d.querySelector('table');
+  tabla.innerHTML = `<tr>${tipos.map(t => `<th>${ESCALAS[t].nombre}</th>`).join('')}</tr>`;
+  CIFRA.forEach((_, pc) => {
+    const fila = tabla.insertRow();
+    for (const t of tipos) {
+      const b = document.createElement('button'), m = marcas[clave(pc, t, mano)];
+      b.innerHTML = `<span>${nombreGrado(pc, t, ESCALAS[t].iv, 0)}</span><span>${m ?? '–'}</span>`;
+      b.setAttribute('aria-label', `${nombreEscala(pc, t)}, ${m ?? 'sin evaluar'}`);
+      if (m >= 85) b.className = 'lograda';
+      b.onclick = () => { d.close(); elegir(pc, t); };
+      fila.insertCell().append(b);
+    }
+  });
+  d.querySelector('#cerrar').onclick = () => d.close();
+  d.showModal();
+}
+function alAzar() {
+  const { pc, tipo, mano } = cfg();
+  const todas = CIFRA.flatMap((_, p) => Object.keys(ESCALAS).map(t => [p, t])).filter(([p, t]) => p !== pc || t !== tipo);
+  const flojas = todas.filter(([p, t]) => !(marcas[clave(p, t, mano)] >= 85));
+  const lista = flojas.length ? flojas : todas;
+  elegir(...lista[Math.floor(Math.random() * lista.length)]);
+}
+
+/* ---------- Metrónomo ---------- */
+const pulso = () => Math.min(240, Math.max(30, +$('bpm').value || 70));
+let relojMetro = null;
+function metronomo() {
+  clearInterval(relojMetro); relojMetro = null;
+  const examen = P.fase === 'evaluar';
+  if (!P.activo || (!$('metro').checked && !examen)) return;
+  iniciarAudio();
+  let proximo = ctx.currentTime + .1, b = 0;
+  if (examen) { // alinea los clics con las notas que caen
+    const ahora = performance.now();
+    b = Math.max(-4, Math.ceil((ahora - P.t0) / P.ms));
+    proximo = ctx.currentTime + (P.t0 + b * P.ms - ahora) / 1000;
+  }
+  relojMetro = setInterval(() => {
+    if (!examen && proximo < ctx.currentTime) proximo = ctx.currentTime + .02;
+    while (proximo < ctx.currentTime + .12) {
+      // En el examen la cuenta de entrada suena siempre
+      if (proximo >= ctx.currentTime && ($('metro').checked || b < 0)) clic(proximo);
+      proximo += examen ? P.ms / 1000 : 60 / pulso();
+      b++;
+    }
+  }, 25);
+}
+function clic(t) {
+  const o = ctx.createOscillator(), v = ctx.createGain();
+  o.frequency.value = 1300;
+  v.gain.setValueAtTime(.25, t);
+  v.gain.exponentialRampToValueAtTime(.001, t + .05);
+  o.connect(v).connect(ctx.destination); // suena aunque el piano esté en silencio
+  o.start(t); o.stop(t + .06);
+}
+
+function modo(escalas) {
+  P.activo = escalas;
+  S.modo = escalas ? 'escalas' : 'libre';
+  $('modoLibre').setAttribute('aria-pressed', !escalas); $('modoEscalas').setAttribute('aria-pressed', escalas);
+  prepararEscala(); metronomo();
+}
+$('tipos').innerHTML = Object.entries(ESCALAS).map(([k, e]) =>
+  `<label><input type="radio" name="tipo" value="${k}">${e.nombre[0].toUpperCase() + e.nombre.slice(1)}</label>`).join('');
+for (const e of document.getElementsByName('tipo')) e.onchange = () => elegir(S.pc, e.value);
+for (const e of document.getElementsByName('mano')) e.onchange = () => { S.mano = e.value; prepararEscala(); };
+for (const e of document.getElementsByName('oct')) e.onchange = () => { S.oct = +e.value; prepararEscala(); };
+$('modoLibre').onclick = () => modo(false);
+$('modoEscalas').onclick = () => modo(true);
+for (const f of ['escuchar', 'aprender', 'evaluar']) $(f).onclick = () => comenzar(f);
+$('detener').onclick = () => detener();
+addEventListener('keydown', ev => { if (ev.key === 'Escape') detener(); });
+$('azar').onclick = alAzar;
+$('metro').onchange = metronomo;
+function ponerPulso(v) { $('bpm').value = v; S.bpm = pulso(); $('bpm').value = S.bpm; recordar(); }
+$('bpm').onchange = () => ponerPulso($('bpm').value);
+$('menos').onclick = () => ponerPulso(pulso() - 5);
+$('mas').onclick = () => ponerPulso(pulso() + 5);
+$('bpm').value = S.bpm;
+modo(S.modo !== 'libre');
+</script>
+</body>
+</html>

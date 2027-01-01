@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mathias QM · Portafolio</title>
+<meta name="description" content="Proyectos, plugins y música de Mathias QM.">
+<meta property="og:title" content="Mathias QM · Portafolio">
+<meta property="og:description" content="Proyectos, plugins y música de Mathias QM.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mathiasq12.github.io/">
+<meta property="og:image" content="https://mathiasq12.github.io/portafolio-img/pianito-practica.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2315212a'/%3E%3Cpath d='M6 18V9M10 18V5M14 18v-7M18 18V8' stroke='%23dfe5e8' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --fondo: #dfe5e8; --hoja: #eef2f3; --tinta: #15212a; --suave: #4a5b66; --linea: #b3c0c7; --acento: #b92f16;
+    --rotulo: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif;
+    --margen: clamp(20px, 5vw, 72px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 18px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  img { display: block; width: 100%; }
+  a { color: inherit; text-underline-offset: 4px; }
+  a:hover { color: var(--acento); }
+  :focus-visible { outline: 3px solid var(--acento); outline-offset: 4px; }
+  .ancho { max-width: 1280px; margin: 0 auto; padding-inline: var(--margen); }
+
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding-block: 24px; }
+  header strong, .nombre { white-space: nowrap; }
+  header strong { font: 600 22px/1 var(--rotulo); }
+  nav { display: flex; gap: 24px; }
+
+  .saludo { padding-block: clamp(32px, 7vh, 80px) clamp(28px, 5vh, 56px); }
+  h1 { font: 600 clamp(38px, 6.4vw, 84px)/1.05 var(--rotulo); letter-spacing: -.01em; }
+
+  /* Proyecto: todo el cuadro es un enlace */
+  .proyecto { display: block; text-decoration: none; background: #0f1f1d; color: #f1f5f0; border-radius: 18px; overflow: hidden; }
+  .proyecto:hover { color: #f1f5f0; }
+  .pantalla { position: relative; overflow: hidden; aspect-ratio: 16 / 10; }
+  .pantalla img { height: 100%; object-fit: cover; object-position: bottom; transition: opacity .35s; }
+  .pantalla img + img { position: absolute; inset: 0; opacity: 0; object-position: top; }
+  .proyecto:is(:hover, :focus-visible) .pantalla img + img { opacity: 1; }
+  .pie { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 40px; padding: clamp(20px, 3vw, 36px); }
+  .pie h3 { font: 600 clamp(30px, 4vw, 48px)/1.05 var(--rotulo); }
+  .pie p { color: #b4c8c2; max-width: 60ch; margin-top: 8px; }
+  .abrir { background: #f6f3ea; color: #15211f; font-weight: 600; border-radius: 10px; padding: 14px 24px; box-shadow: 0 4px 0 #b9b4a3; white-space: nowrap; }
+  .proyecto:hover .abrir { background: #ffd166; box-shadow: 0 4px 0 #c39a3c; }
+
+  section { padding-bottom: clamp(64px, 12vh, 130px); }
+  h2 { font: 600 clamp(32px, 4.6vw, 56px)/1.05 var(--rotulo); margin-bottom: 24px; }
+
+  #lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 40px 28px; }
+  .plugin { display: flex; flex-direction: column; gap: 10px; }
+  .plugin .foto { aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--tinta); color: var(--fondo); display: grid; place-items: center; text-align: center; font: 600 34px/1.1 var(--rotulo); }
+  .plugin .foto img { height: 100%; object-fit: contain; }
+  .plugin h3 { font: 600 26px/1.15 var(--rotulo); margin-top: 6px; }
+  .plugin .ficha { color: var(--suave); font-size: 16px; }
+  .plugin audio { width: 100%; height: 40px; }
+  .plugin a { font-weight: 600; align-self: start; }
+  #canciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 36px 28px; }
+  .cancion .video { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--tinta); }
+  .cancion .video > :is(img, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+  .cancion .tocar { position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--hoja); display: grid; place-items: center; box-shadow: 0 2px 14px #0006; }
+  .cancion .tocar::before { content: ''; margin-left: 5px; border-left: 20px solid var(--tinta); border-block: 12px solid transparent; }
+  .cancion .video:hover .tocar { background: #ffd166; }
+  .cancion h3 { font: 600 24px/1.2 var(--rotulo); margin-top: 14px; }
+  .cancion p { color: var(--suave); margin-top: 4px; }
+  .cancion .fuera { display: inline-block; margin-top: 6px; font-size: 16px; }
+  .vacio { border-top: 2px solid var(--tinta); padding-top: 20px; color: var(--suave); max-width: 52ch; }
+
+  @media (max-width: 720px) {
+    body { font-size: 17px; }
+    header { flex-wrap: wrap; gap: 10px 20px; }
+    .pantalla { aspect-ratio: 4 / 3; }
+    .pie { grid-template-columns: 1fr; }
+    .abrir { text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="ancho">
+  <strong>Mathias QM</strong>
+  <nav aria-label="Secciones"><a href="#proyectos">Proyectos</a><a href="#plugins">Plugins</a><a href="#musica">Música</a></nav>
+</header>
+
+<main class="ancho">
+  <div class="saludo"><h1>Hola, soy <span class="nombre">Mathias QM.</span><br>Esto es lo que hago.</h1></div>
+
+  <section id="proyectos" aria-label="Proyectos">
+    <a class="proyecto" href="pianito/">
+      <div class="pantalla">
+        <img src="portafolio-img/pianito-practica.webp" width="1920" height="1200" alt="Pianito en práctica: las notas de una escala caen sobre las teclas del piano">
+        <img src="portafolio-img/pianito-escalas.webp" width="1920" height="1200" alt="">
+      </div>
+      <div class="pie">
+        <div>
+          <h3>Pianito</h3>
+          <p>Un piano en el navegador para aprender las escalas mayores y menores. Conectas tu teclado MIDI, sigues las notas que caen y al final te evalúa.</p>
+        </div>
+        <span class="abrir">Abrir Pianito</span>
+      </div>
+    </a>
+  </section>
+
+  <section id="plugins">
+    <h2>Plugins</h2>
+    <div id="lista"></div>
+    <p id="vacio" class="vacio" hidden>Estoy preparando esta sección. Mis plugins estarán aquí pronto.</p>
+  </section>
+
+  <section id="musica">
+    <h2>Música</h2>
+    <div id="canciones"></div>
+    <p id="sinMusica" class="vacio" hidden>Estoy preparando esta sección. Mi música estará aquí pronto.</p>
+  </section>
+</main>
+
+<script>
+/* ============ TUS PLUGINS ============
+   Copia este bloque dentro de PLUGINS por cada plugin. Solo "nombre" es obligatorio;
+   borra las líneas que no uses. Guarda imágenes y audios en la carpeta portafolio-img.
+
+  {
+    nombre: 'Nombre del plugin',
+    descripcion: 'Qué hace, en una o dos frases.',
+    ficha: 'Sintetizador, VST3, Windows',
+    imagen: 'portafolio-img/mi-plugin.png',
+    audio: 'portafolio-img/mi-plugin.mp3',
+    enlace: 'https://...',
+    textoEnlace: 'Descargar',
+  },
+*/
+const PLUGINS = [
+
+];
+
+/* ============ TU MÚSICA ============
+   Pega un bloque dentro de MUSICA por cada canción. "nota" es opcional
+   (por ejemplo: 'Producción y mezcla, 2026').
+
+  { titulo: 'Nombre de la canción', enlace: 'https://www.youtube.com/watch?v=...', nota: '' },
+*/
+const MUSICA = [
+
+];
+
+const crear = (tipo, props, clase = '') => Object.assign(document.createElement(tipo), props, { className: clase });
+
+// Saca el código del video de cualquier enlace de YouTube (normal, corto, Shorts, Music…)
+function codigoVideo(enlace) {
+  try {
+    const u = new URL(enlace), sitio = u.hostname.replace(/^(www|m|music)\./, '');
+    const id = sitio === 'youtu.be' ? u.pathname.split('/')[1]
+      : sitio === 'youtube.com' ? u.searchParams.get('v') || u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1] : null;
+    return /^[\w-]{11}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+function mostrarMusica(musica) {
+  document.getElementById('canciones').replaceChildren(...musica.map(c => {
+    const el = crear('article', {}, 'cancion'), id = codigoVideo(c.enlace);
+    const video = crear('a', { href: c.enlace, target: '_blank', rel: 'noopener', ariaLabel: `Reproducir ${c.titulo}` }, 'video');
+    if (id) video.append(crear('img', { src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, alt: '', loading: 'lazy' }));
+    video.append(crear('span', {}, 'tocar'));
+    // El reproductor se carga al pulsar. Si el archivo se abrió sin servidor, YouTube lo rechaza: se abre el enlace
+    if (id && location.protocol !== 'file:') video.onclick = ev => {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      ev.preventDefault();
+      detenerMusica();
+      const marco = crear('div', {}, 'video');
+      marco.append(crear('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`, title: c.titulo,
+        allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin' }));
+      marco.portada = video;
+      video.replaceWith(marco);
+    };
+    el.append(video, crear('h3', { textContent: c.titulo }));
+    if (c.nota) el.append(crear('p', { textContent: c.nota }));
+    el.append(crear('a', { href: c.enlace, target: '_blank', rel: 'noopener', textContent: 'Ver en YouTube' }, 'fuera'));
+    return el;
+  }));
+  document.getElementById('sinMusica').hidden = musica.length > 0;
+}
+// Solo suena una canción a la vez
+function detenerMusica() {
+  for (const m of document.querySelectorAll('div.video')) m.replaceWith(m.portada);
+}
+mostrarMusica(MUSICA);
+
+function mostrarPlugins(plugins) {
+  document.getElementById('lista').replaceChildren(...plugins.map(p => {
+    const el = crear('article', {}, 'plugin');
+    const foto = crear('div', {}, 'foto');
+    // Sin imagen, el cuadro muestra el nombre
+    foto.append(p.imagen ? crear('img', { src: p.imagen, alt: `Interfaz de ${p.nombre}`, loading: 'lazy' }) : p.nombre);
+    el.append(foto, crear('h3', { textContent: p.nombre }));
+    if (p.descripcion) el.append(crear('p', { textContent: p.descripcion }));
+    if (p.ficha) el.append(crear('p', { textContent: p.ficha }, 'ficha'));
+    if (p.audio) el.append(crear('audio', { src: p.audio, controls: true, preload: 'none' }));
+    if (p.enlace) el.append(crear('a', { href: p.enlace, textContent: p.textoEnlace || `Ver ${p.nombre}` }));
+    return el;
+  }));
+  document.getElementById('vacio').hidden = plugins.length > 0;
+}
+mostrarPlugins(PLUGINS);
+</script>
+</body>
+</html>
